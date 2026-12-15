@@ -38,6 +38,9 @@ Desktop.ini
 .env.*
 !.env.example
 
+# API configuration
+config.properties
+
 # Local configuration containing secrets
 application-local.properties
 application-local.yml
