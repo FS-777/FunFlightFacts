@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunFlightFacts</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <header>
+        <h1>FunFlightFacts</h1>
+        <p>Upptäck flygplan och deras destinationer.</p>
+    </header>
+
+    <main class="layout">
+        <section class="map-section" aria-label="Flygkarta">
+            <p>Klicka på ett flygplan för att upptäcka fakta</p>
+
+            <div id="map">
+                <p>Här kommer kartan att visas.</p>
+                <button id="demo-flight" type="button">
+                    exempelflyg.
+                </button>
+            </div>
+        </section>
+
+        <aside id="flight-info" class="flight-info" hidden>
+            <button id="close-info" type="button" aria-label="Stäng Faktarutan">
+                Stäng
+            </button>
+
+            <h2>Flight SK123</h2>
+            <p>Exempeldata - Inte live.</p>
+
+            <dl>
+                <dt>Flygplansmodell</dt>
+                <dd>A320</dd>
+
+                <dt>Destination</dt>
+                <dd>London</dd>
+            </dl>
+
+            <h3>Om Flygplansmodell</h3>
+            <p>Här kommer fakta om modellen genom wikipedia.</p>
+
+            <h3>Upptäck destinationen</h3>
+            <p>Här kommer fakta om destinationen från wikipedia.</p>
+        </aside>
+    </main>
+</body>
+</html>
