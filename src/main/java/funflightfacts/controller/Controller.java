@@ -1,8 +1,8 @@
 package funflightfacts.controller;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import funflightfacts.Main;
+import funflightfacts.model.ComboInfo;
 import funflightfacts.model.Summary;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
@@ -16,16 +16,16 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.Properties;
 
 import static java.time.temporal.ChronoUnit.SECONDS;
 
 public class Controller {
-    private static Properties config;
+    private  Properties config;
     private Javalin app;
-    private static final HttpClient client = HttpClient.newHttpClient();
-    private static GsonBuilder gsonBuilder;
-    private static Gson gson;
+    private final HttpClient client = HttpClient.newHttpClient();
+    private Gson gson;
 
     public Controller() {
         try {
@@ -34,17 +34,17 @@ public class Controller {
             e.printStackTrace();
         }
 
-        gsonBuilder = new GsonBuilder();
         gson = new Gson();
 
         app = Javalin.create(config -> {
             config.routes.get("/", ctx -> ctx.result("Hello World"));
-            config.routes.get("/somethingFlights", Controller::getSomethingFlight);
-            config.routes.get("/search", Controller::getSearchedWikipediaArticle);
+            config.routes.get("/somethingFlights", this::getSomethingFlight);
+            config.routes.get("/search", this::getSearchedWikipediaArticle);
+            config.routes.get("/flightInfo", this::getDestinationAndAircraftInfo);
         }).start(5000);
     }
 
-    private static void getSomethingFlight(Context ctx) throws IOException, InterruptedException {
+    private void getSomethingFlight(Context ctx) throws IOException, InterruptedException {
         ctx.html("HELLO FLIGHT CHECKER");
 
         HttpRequest request = HttpRequest.newBuilder()
@@ -61,11 +61,20 @@ public class Controller {
         ctx.status(response.statusCode()).contentType("application/json").result(response.body());
     }
 
-    private static void getSearchedWikipediaArticle(Context ctx) throws IOException, InterruptedException {
+    private void getSearchedWikipediaArticle(Context ctx) throws IOException, InterruptedException {
         String query = ctx.queryParam("article");
+
+        Summary summary = getWikipediaSummary(ctx, query);
+        if (summary != null) {
+            summary.setExtractToCompact();
+            ctx.contentType("application/json").result(gson.toJson(summary));
+        }
+    }
+
+    private Summary getWikipediaSummary(Context ctx, String query) throws IOException, InterruptedException {
         if (query == null || query.isBlank()) {
-            ctx.status(400).result("parameter 'article' is missing");
-            return;
+            ctx.status(400).result("parameter is missing");
+            return null;
         }
 
         String url = "https://en.wikipedia.org/api/rest_v1/page/summary/"
@@ -82,16 +91,24 @@ public class Controller {
         ctx.status(response.statusCode()).contentType("application/json").result(response.body());
 
         if (response.statusCode() != 200){
-            ctx.status(500).result("From Wikipedia: " + response.statusCode());
-            return;
+            ctx.status(500).result("From Wikipedia: " + response.statusCode()+ "\nProbably nonexistent article");
+            return null;
         }
 
-        Summary summary = gson.fromJson(response.body(), Summary.class);
-        if (summary == null) {
-            ctx.status(404).result("No matches");
-            return;
-        }
-        ctx.contentType("application/json").result(gson.toJson(summary));
+        return gson.fromJson(response.body(), Summary.class);
+    }
+
+    private void getDestinationAndAircraftInfo(Context ctx) throws IOException, InterruptedException{
+        Summary aircraft = getWikipediaSummary(ctx, ctx.queryParam("aircraft"));
+        if (aircraft == null) return;
+
+        Summary dest = getWikipediaSummary(ctx, ctx.queryParam("dest"));
+        if (dest == null) return;
+
+        aircraft.setExtractToCompact();
+        dest.setExtractToCompact();
+
+        ctx.contentType("application/json").result(gson.toJson(new ComboInfo(aircraft, dest)));
     }
 
     private void initializeProperties() throws IOException {
@@ -101,8 +118,5 @@ public class Controller {
             config.load(in);
         }
         String apiKey = config.getProperty("flightradar24.api.key");
-        System.out.println(apiKey);
     }
-
-
 }
