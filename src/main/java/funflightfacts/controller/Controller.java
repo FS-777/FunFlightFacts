@@ -61,16 +61,31 @@ public class Controller {
         ctx.status(response.statusCode()).contentType("application/json").result(response.body());
     }
 
+    /**
+     * Calls getWikiPediaSummary and presents the result as a summary (Title and Extract).
+     * Probably won't need.
+     * @param ctx
+     * @throws IOException
+     * @throws InterruptedException
+     */
     private void getSearchedWikipediaArticle(Context ctx) throws IOException, InterruptedException {
         String query = ctx.queryParam("article");
 
         Summary summary = getWikipediaSummary(ctx, query);
         if (summary != null) {
-            summary.setExtractToCompact();
             ctx.contentType("application/json").result(gson.toJson(summary));
         }
     }
 
+    /**
+     * Calls Wikipedia for a summary of an article.
+     * Uses Summary-class, which only has title and extract.
+     * @param ctx
+     * @param query Article name
+     * @return Returns JSON-object with Summary attributes, or null.
+     * @throws IOException
+     * @throws InterruptedException
+     */
     private Summary getWikipediaSummary(Context ctx, String query) throws IOException, InterruptedException {
         if (query == null || query.isBlank()) {
             ctx.status(400).result("parameter is missing");
@@ -98,6 +113,13 @@ public class Controller {
         return gson.fromJson(response.body(), Summary.class);
     }
 
+    /**
+     * Calls getWikiPediaSummary for aircraft and destination.
+     * Sets context to a JSON-object with ComboInfo-class.
+     * @param ctx
+     * @throws IOException
+     * @throws InterruptedException
+     */
     private void getDestinationAndAircraftInfo(Context ctx) throws IOException, InterruptedException{
         Summary aircraft = getWikipediaSummary(ctx, ctx.queryParam("aircraft"));
         if (aircraft == null) return;
@@ -111,12 +133,15 @@ public class Controller {
         ctx.contentType("application/json").result(gson.toJson(new ComboInfo(aircraft, dest)));
     }
 
+    /**
+     * Reads config file.
+     * @throws IOException
+     */
     private void initializeProperties() throws IOException {
         config = new Properties();
         try (
                 InputStream in = Main.class.getResourceAsStream("/config.properties")) {
             config.load(in);
         }
-        String apiKey = config.getProperty("flightradar24.api.key");
     }
 }
